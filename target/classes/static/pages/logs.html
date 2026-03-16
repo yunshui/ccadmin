@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>操作日志 - 用户管理系统</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+    <!-- 头部 -->
+    <div class="header">
+        <div class="container">
+            <h1>用户管理系统</h1>
+            <div class="user-info" id="userInfo">
+                加载中...
+            </div>
+        </div>
+    </div>
+
+    <!-- 导航 -->
+    <div class="container">
+        <div style="margin: 20px 0;">
+            <a href="index.html" class="btn btn-outline">返回用户列表</a>
+            <a href="#" onclick="handleLogout()" class="btn btn-outline" style="margin-left: 10px;">退出登录</a>
+        </div>
+    </div>
+
+    <!-- 主体内容 -->
+    <div class="main">
+        <div class="container">
+            <div class="card">
+                <div class="card-header">
+                    <h2>操作日志</h2>
+                </div>
+                <div class="card-body">
+                    <!-- 搜索框 -->
+                    <div class="search-box">
+                        <input type="text"
+                               id="searchUsername"
+                               placeholder="搜索用户名"
+                               onkeyup="handleSearch()">
+                        <select id="searchOperationType" onchange="handleSearch()">
+                            <option value="">所有操作类型</option>
+                            <option value="用户注册">用户注册</option>
+                            <option value="用户登录">用户登录</option>
+                            <option value="用户登出">用户登出</option>
+                            <option value="用户信息修改">用户信息修改</option>
+                            <option value="用户删除">用户删除</option>
+                            <option value="用户权限变更">用户权限变更</option>
+                            <option value="密码重置">密码重置</option>
+                            <option value="密码修改">密码修改</option>
+                        </select>
+                        <select id="searchResult" onchange="handleSearch()">
+                            <option value="">所有结果</option>
+                            <option value="1">成功</option>
+                            <option value="0">失败</option>
+                        </select>
+                        <button class="btn btn-primary" onclick="loadLogs()">查询</button>
+                        <button class="btn btn-outline" onclick="resetSearch()">重置</button>
+                    </div>
+
+                    <!-- 日志表格 -->
+                    <div class="table-container">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>用户名</th>
+                                    <th>操作类型</th>
+                                    <th>操作详情</th>
+                                    <th>IP地址</th>
+                                    <th>结果</th>
+                                    <th>操作时间</th>
+                                </tr>
+                            </thead>
+                            <tbody id="logTableBody">
+                                <tr>
+                                    <td colspan="7" class="text-center">加载中...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- 分页 -->
+                    <div class="pagination" id="pagination">
+                        <!-- 动态生成分页 -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/api.js"></script>
+    <script src="../js/common.js"></script>
+    <script src="../js/auth.js"></script>
+    <script>
+        let currentPage = 1;
+        let pageSize = 10;
+        let totalPages = 0;
+
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', async () => {
+            try {
+                // 检查登录状态
+                const loggedIn = await checkLoginStatus();
+                if (!loggedIn) {
+                    return;
+                }
+
+                // 加载日志列表
+                loadLogs();
+            } catch (error) {
+                console.error('初始化失败:', error);
+                showAlert('初始化失败', 'error');
+            }
+        });
+
+        // 加载日志列表
+        async function loadLogs() {
+            try {
+                const params = {
+                    pageNum: currentPage,
+                    pageSize: pageSize,
+                    username: document.getElementById('searchUsername').value,
+                    operationType: document.getElementById('searchOperationType').value,
+                    result: document.getElementById('searchResult').value,
+                };
+
+                const response = await api.getLogList(params);
+                const pageResult = response.data;
+
+                totalPages = pageResult.pages;
+                renderLogTable(pageResult.list);
+                renderPagination();
+
+            } catch (error) {
+                console.error('加载日志列表失败:', error);
+                showAlert('加载日志列表失败', 'error');
+            }
+        }
+
+        // 渲染日志表格
+        function renderLogTable(logs) {
+            const tbody = document.getElementById('logTableBody');
+
+            if (!logs || logs.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" class="text-center">暂无数据</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = logs.map(log => `
+                <tr>
+                    <td>${log.id}</td>
+                    <td>${escapeHtml(log.username)}</td>
+                    <td>${escapeHtml(log.operationType)}</td>
+                    <td>${escapeHtml(log.operationDetail || '-')}</td>
+                    <td>${escapeHtml(log.ipAddress || '-')}</td>
+                    <td>
+                        <span class="badge ${log.result === 1 ? 'badge-normal' : 'badge-locked'}">
+                            ${log.resultName}
+                        </span>
+                    </td>
+                    <td>${log.createdAt || '-'}</td>
+                </tr>
+            `).join('');
+        }
+
+        // 渲染分页
+        function renderPagination() {
+            const pagination = document.getElementById('pagination');
+
+            if (totalPages <= 1) {
+                pagination.innerHTML = '';
+                return;
+            }
+
+            let html = '';
+
+            // 上一页
+            html += `<button ${currentPage <= 1 ? 'disabled' : ''} onclick="goToPage(${currentPage - 1})">上一页</button>`;
+
+            // 页码
+            for (let i = 1; i <= totalPages; i++) {
+                html += `<button class="${i === currentPage ? 'active' : ''}" onclick="goToPage(${i})">${i}</button>`;
+            }
+
+            // 下一页
+            html += `<button ${currentPage >= totalPages ? 'disabled' : ''} onclick="goToPage(${currentPage + 1})">下一页</button>`;
+
+            // 页面信息
+            html += `<span class="page-info">第 ${currentPage} / ${totalPages} 页</span>`;
+
+            pagination.innerHTML = html;
+        }
+
+        // 跳转到指定页
+        function goToPage(page) {
+            if (page < 1 || page > totalPages) {
+                return;
+            }
+            currentPage = page;
+            loadLogs();
+        }
+
+        // 搜索
+        function handleSearch() {
+            currentPage = 1;
+            loadLogs();
+        }
+
+        // 重置搜索
+        function resetSearch() {
+            document.getElementById('searchUsername').value = '';
+            document.getElementById('searchOperationType').value = '';
+            document.getElementById('searchResult').value = '';
+            currentPage = 1;
+            loadLogs();
+        }
+    </script>
+</body>
+</html>

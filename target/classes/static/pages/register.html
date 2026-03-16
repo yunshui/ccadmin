@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>用户注册 - 用户管理系统</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body class="auth-container">
+    <div class="auth-card">
+        <div class="card-header">
+            <h2>用户注册</h2>
+        </div>
+        <div class="card-body">
+            <form id="registerForm" onsubmit="handleRegister(event)">
+                <!-- 错误提示 -->
+                <div id="alertContainer"></div>
+
+                <!-- 用户名 -->
+                <div class="form-group">
+                    <label for="username">用户名</label>
+                    <input type="text"
+                           id="username"
+                           name="username"
+                           class="form-control"
+                           placeholder="4-20个字符，只能包含字母、数字、下划线"
+                           required>
+                    <div class="error-message" id="usernameError"></div>
+                </div>
+
+                <!-- 密码 -->
+                <div class="form-group">
+                    <label for="password">密码</label>
+                    <input type="password"
+                           id="password"
+                           name="password"
+                           class="form-control"
+                           placeholder="8-20位，包含大小写字母、数字、特殊字符"
+                           required>
+                    <div class="error-message" id="passwordError"></div>
+                </div>
+
+                <!-- 确认密码 -->
+                <div class="form-group">
+                    <label for="confirmPassword">确认密码</label>
+                    <input type="password"
+                           id="confirmPassword"
+                           name="confirmPassword"
+                           class="form-control"
+                           placeholder="请再次输入密码"
+                           required>
+                    <div class="error-message" id="confirmPasswordError"></div>
+                </div>
+
+                <!-- 手机号 -->
+                <div class="form-group">
+                    <label for="phone">手机号</label>
+                    <input type="tel"
+                           id="phone"
+                           name="phone"
+                           class="form-control"
+                           placeholder="请输入11位手机号"
+                           maxlength="11"
+                           required>
+                    <div class="error-message" id="phoneError"></div>
+                </div>
+
+                <!-- 地址 -->
+                <div class="form-group">
+                    <label for="address">地址（选填）</label>
+                    <input type="text"
+                           id="address"
+                           name="address"
+                           class="form-control"
+                           placeholder="请输入地址">
+                </div>
+
+                <!-- 账号级别 -->
+                <div class="form-group">
+                    <label>账号级别</label>
+                    <label>
+                        <input type="radio" name="role" value="0" checked>
+                        <span>普通用户</span>
+                    </label>
+                    <label style="margin-left: 15px;">
+                        <input type="radio" name="role" value="1">
+                        <span>管理员</span>
+                    </label>
+                </div>
+
+                <!-- 提交按钮 -->
+                <button type="submit" class="btn btn-primary" style="width: 100%;">
+                    注册
+                </button>
+            </form>
+
+            <!-- 登录链接 -->
+            <div class="auth-links">
+                <a href="login.html">已有账号？立即登录</a>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/api.js"></script>
+    <script src="../js/common.js"></script>
+    <script src="../js/validator.js"></script>
+    <script src="../js/auth.js"></script>
+    <script>
+        // 创建表单验证器
+        const formValidator = new FormValidator(document.getElementById('registerForm'));
+
+        // 添加验证规则
+        formValidator.addRule('username', [
+            validators.required,
+            validators.username
+        ]);
+
+        formValidator.addRule('password', [
+            validators.required,
+            validators.password
+        ]);
+
+        formValidator.addRule('confirmPassword', [
+            validators.required,
+            createConfirmPasswordValidator(document.getElementById('registerForm'))
+        ]);
+
+        formValidator.addRule('phone', [
+            validators.required,
+            validators.phone
+        ]);
+
+        // 绑定实时验证
+        formValidator.bindRealTimeValidation();
+
+        // 重写注册处理函数，添加表单验证
+        async function handleRegister(event) {
+            event.preventDefault();
+
+            // 验证表单
+            if (!formValidator.validate()) {
+                showAlert('请检查表单输入', 'error');
+                return;
+            }
+
+            const form = event.target;
+            const formData = new FormData(form);
+
+            const registerData = {
+                username: formData.get('username'),
+                password: formData.get('password'),
+                confirmPassword: formData.get('confirmPassword'),
+                phone: formData.get('phone'),
+                address: formData.get('address') || '',
+                role: formData.get('role') ? parseInt(formData.get('role')) : 0,
+            };
+
+            try {
+                // 发送注册请求
+                const response = await api.register(registerData);
+
+                showAlert('注册成功，请登录', 'success');
+
+                // 跳转到登录页
+                setTimeout(() => {
+                    window.location.href = 'login.html';
+                }, 1500);
+
+            } catch (error) {
+                showAlert(error.message || '注册失败', 'error');
+            }
+        }
+    </script>
+</body>
+</html>

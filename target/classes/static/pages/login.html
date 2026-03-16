@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>用户登录 - 用户管理系统</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body class="auth-container">
+    <div class="auth-card">
+        <div class="card-header">
+            <h2>用户登录</h2>
+        </div>
+        <div class="card-body">
+            <form id="loginForm" onsubmit="handleLogin(event)">
+                <!-- 错误提示 -->
+                <div id="alertContainer"></div>
+
+                <!-- 用户名 -->
+                <div class="form-group">
+                    <label for="username">用户名</label>
+                    <input type="text"
+                           id="username"
+                           name="username"
+                           class="form-control"
+                           placeholder="请输入用户名"
+                           required>
+                </div>
+
+                <!-- 密码 -->
+                <div class="form-group">
+                    <label for="password">密码</label>
+                    <input type="password"
+                           id="password"
+                           name="password"
+                           class="form-control"
+                           placeholder="请输入密码"
+                           required>
+                </div>
+
+                <!-- 验证码 -->
+                <div class="form-group">
+                    <label for="captcha">验证码</label>
+                    <div class="captcha-container">
+                        <input type="text"
+                               id="captcha"
+                               name="captcha"
+                               class="form-control"
+                               placeholder="请输入4位验证码"
+                               maxlength="4"
+                               required>
+                        <img id="captchaImage"
+                             src=""
+                             alt="验证码"
+                             onclick="handleCaptchaClick(event, 'captchaId')"
+                             title="点击刷新">
+                    </div>
+                    <input type="hidden" id="captchaId" name="captchaId">
+                </div>
+
+                <!-- 记住我 -->
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" name="rememberMe">
+                        <span>记住我</span>
+                    </label>
+                </div>
+
+                <!-- 提交按钮 -->
+                <button type="submit" class="btn btn-primary" style="width: 100%;">
+                    登录
+                </button>
+            </form>
+
+            <!-- 注册链接 -->
+            <div class="auth-links">
+                <a href="register.html">没有账号？立即注册</a>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/api.js"></script>
+    <script src="../js/common.js"></script>
+    <script src="../js/captcha.js"></script>
+    <script src="../js/validator.js"></script>
+    <script src="../js/auth.js"></script>
+    <script>
+        // 页面加载完成后初始化验证码
+        document.addEventListener('DOMContentLoaded', async () => {
+            await initCaptcha(
+                document.getElementById('captchaImage'),
+                'captchaId'
+            );
+        });
+    </script>
+</body>
+</html>

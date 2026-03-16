@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ccadmin.mapper.OperationLogMapper">
+
+    <!-- 结果映射 -->
+    <resultMap id="OperationLogResultMap" type="com.ccadmin.model.OperationLog">
+        <id column="id" property="id"/>
+        <result column="user_id" property="userId"/>
+        <result column="username" property="username"/>
+        <result column="operation_type" property="operationType"/>
+        <result column="operation_detail" property="operationDetail"/>
+        <result column="ip_address" property="ipAddress"/>
+        <result column="result" property="result"/>
+        <result column="created_at" property="createdAt"/>
+    </resultMap>
+
+    <!-- 基础列 -->
+    <sql id="Base_Column_List">
+        id, user_id, username, operation_type, operation_detail,
+        ip_address, result, created_at
+    </sql>
+
+    <!-- 插入操作日志 -->
+    <insert id="insert" parameterType="com.ccadmin.model.OperationLog" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO operation_logs (
+            user_id, username, operation_type, operation_detail,
+            ip_address, result, created_at
+        ) VALUES (
+            #{userId}, #{username}, #{operationType}, #{operationDetail},
+            #{ipAddress}, #{result}, #{createdAt}
+        )
+    </insert>
+
+    <!-- 根据ID查询操作日志 -->
+    <select id="selectById" parameterType="Long" resultMap="OperationLogResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM operation_logs
+        WHERE id = #{id}
+    </select>
+
+    <!-- 查询操作日志列表（分页） -->
+    <select id="selectAll" parameterType="Map" resultMap="OperationLogResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM operation_logs
+        <where>
+            <if test="userId != null">
+                AND user_id = #{userId}
+            </if>
+            <if test="username != null and username != ''">
+                AND username LIKE CONCAT('%', #{username}, '%')
+            </if>
+            <if test="operationType != null and operationType != ''">
+                AND operation_type = #{operationType}
+            </if>
+            <if test="result != null">
+                AND result = #{result}
+            </if>
+            <if test="startTime != null">
+                AND created_at >= #{startTime}
+            </if>
+            <if test="endTime != null">
+                AND created_at &lt;= #{endTime}
+            </if>
+        </where>
+        ORDER BY created_at DESC
+    </select>
+
+    <!-- 统计日志总数 -->
+    <select id="countAll" parameterType="Map" resultType="int">
+        SELECT COUNT(*)
+        FROM operation_logs
+        <where>
+            <if test="userId != null">
+                AND user_id = #{userId}
+            </if>
+            <if test="username != null and username != ''">
+                AND username LIKE CONCAT('%', #{username}, '%')
+            </if>
+            <if test="operationType != null and operationType != ''">
+                AND operation_type = #{operationType}
+            </if>
+            <if test="result != null">
+                AND result = #{result}
+            </if>
+            <if test="startTime != null">
+                AND created_at >= #{startTime}
+            </if>
+            <if test="endTime != null">
+                AND created_at &lt;= #{endTime}
+            </if>
+        </where>
+    </select>
+
+</mapper>

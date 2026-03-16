@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "mysql": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@berthojoris/mcp-mysql-server",
+        "mysql://root:Abcd1234.@127.0.0.1:3306/ccadmin",
+        "list,read,write,utility"
+      ]
+    }
+  }
+}
